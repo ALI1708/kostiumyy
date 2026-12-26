@@ -12,8 +12,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 9.2.1
+      - run: unzip -o '*.zip' -d work
       - run: gradle build
+        working-directory: work/kostiumy
       - uses: actions/upload-artifact@v4
         with:
           name: kostiumy-jar
-          path: build/libs/*.jar
+          path: work/kostiumy/build/libs/*.jar
