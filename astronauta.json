@@ -1,0 +1,32 @@
+package pl.kostiumy.mixin;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.item.ItemModelManager;
+import net.minecraft.client.render.entity.BipedEntityRenderer;
+import net.minecraft.client.render.entity.state.BipedEntityRenderState;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import pl.kostiumy.Podglad;
+import pl.kostiumy.Stroj;
+import pl.kostiumy.Szafa;
+
+/** Podmienia zbroje tylko w tym, co rysuje Twoj klient, i tylko na Twojej postaci. */
+@Mixin(BipedEntityRenderer.class)
+public class BipedRenderStateMixin {
+    @Inject(method = "updateBipedRenderState", at = @At("TAIL"))
+    private static void kostiumy$przebierz(LivingEntity entity, BipedEntityRenderState state,
+                                           float tickDelta, ItemModelManager models, CallbackInfo ci) {
+        if (entity != MinecraftClient.getInstance().player) return;
+        String id = Podglad.id != null ? Podglad.id : Szafa.zalozony();
+        if (id.isEmpty()) return;
+        state.equippedHeadStack = Stroj.czesc(id, EquipmentSlot.HEAD);
+        state.equippedChestStack = Stroj.czesc(id, EquipmentSlot.CHEST);
+        state.equippedLegsStack = Stroj.czesc(id, EquipmentSlot.LEGS);
+        state.equippedFeetStack = Stroj.czesc(id, EquipmentSlot.FEET);
+        state.headItemRenderState.clear();
+    }
+}

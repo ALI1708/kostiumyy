@@ -1,0 +1,97 @@
+package pl.kostiumy;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.text.OrderedText;
+import net.minecraft.text.Text;
+
+/** Szafa (klawisz X) albo "Moj kostium" (komenda /kostiumy). */
+public class SzafaScreen extends Screen {
+    private static final int W = 360, H = 200;
+    private final boolean mojKostium;
+    private Kostium wybrany;
+    private int x, y;
+
+    public SzafaScreen(boolean mojKostium) {
+        super(Text.literal(mojKostium ? "Mój kostium" : "Szafa z kostiumami"));
+        this.mojKostium = mojKostium;
+        Kostium noszony = Kostium.znajdz(Szafa.zalozony());
+        this.wybrany = mojKostium || noszony != null ? noszony : Kostium.WSZYSTKIE.get(0);
+    }
+
+    @Override
+    protected void init() {
+        x = (width - W) / 2;
+        y = (height - H) / 2;
+        if (mojKostium) {
+            ButtonWidget zdejmij = ButtonWidget.builder(Text.literal("Zdejmij"), b -> {
+                Szafa.zdejmij();
+                close();
+            }).dimensions(x + 20, y + 130, 180, 20).build();
+            zdejmij.active = wybrany != null;
+            addDrawableChild(zdejmij);
+            addDrawableChild(ButtonWidget.builder(Text.literal("Otwórz szafę"),
+                b -> client.setScreen(new SzafaScreen(false))).dimensions(x + 20, y + 155, 180, 20).build());
+        } else {
+            for (int i = 0; i < Kostium.WSZYSTKIE.size(); i++) {
+                Kostium k = Kostium.WSZYSTKIE.get(i);
+                addDrawableChild(ButtonWidget.builder(Text.literal(k.nazwa()), b -> wybrany = k)
+                    .dimensions(x + 26 + (i % 2) * 108, y + 28 + (i / 2) * 27, 86, 20).build());
+            }
+            addDrawableChild(ButtonWidget.builder(Text.literal("Weź do eq"), b -> {
+                Szafa.wez(wybrany);
+                close();
+            }).dimensions(x + 232, y + 170, 118, 20).build());
+        }
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.renderBackground(context, mouseX, mouseY, delta);
+        context.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0xFFE0A84E);
+        context.fill(x, y, x + W, y + H, 0xF0181820);
+        context.fill(x + 226, y + 24, x + W - 6, y + H - 6, 0xFF26262F);
+    }
+
+    @Override
+    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        super.render(context, mouseX, mouseY, delta);
+        context.drawCenteredTextWithShadow(textRenderer, title, x + W / 2, y + 9, 0xFFFFD27F);
+
+        if (!mojKostium) {
+            for (int i = 0; i < Kostium.WSZYSTKIE.size(); i++) {
+                context.drawItem(Stroj.przedmiot(Kostium.WSZYSTKIE.get(i)),
+                    x + 8 + (i % 2) * 108, y + 30 + (i / 2) * 27);
+            }
+        } else if (wybrany == null) {
+            context.drawTextWithShadow(textRenderer, Text.literal("Nie masz na sobie kostiumu."), x + 20, y + 40, 0xFFAAAAAA);
+        } else {
+            context.drawTextWithShadow(textRenderer, Text.literal("Masz na sobie: " + wybrany.nazwa()), x + 20, y + 40, 0xFF7CFC7C);
+            opis(context, x + 20, y + 58, 180);
+        }
+
+        // Podglad postaci. W szafie pokazuje zaznaczony kostium, zanim go zalozysz.
+        if (client.player != null) {
+            Podglad.id = wybrany == null ? "" : wybrany.id();
+            InventoryScreen.drawEntity(context, x + 232, y + 28, x + 350, y + (mojKostium ? 190 : 120),
+                mojKostium ? 60 : 38, 0.0625F, mouseX, mouseY, client.player);
+            Podglad.id = null;
+        }
+        if (!mojKostium) opis(context, x + 232, y + 124, 118);
+    }
+
+    private void opis(DrawContext context, int tx, int ty, int szer) {
+        if (wybrany == null) return;
+        for (OrderedText linia : textRenderer.wrapLines(Text.literal(wybrany.opis()), szer)) {
+            context.drawTextWithShadow(textRenderer, linia, tx, ty, 0xFFCCCCCC);
+            ty += 10;
+        }
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+}

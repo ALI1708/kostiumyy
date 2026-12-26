@@ -1,0 +1,64 @@
+package pl.kostiumy;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import net.minecraft.world.World;
+import org.lwjgl.glfw.GLFW;
+
+public class KostiumyClient implements ClientModInitializer {
+    private static Screen doOtwarcia;
+
+    @Override
+    public void onInitializeClient() {
+        Szafa.wczytaj();
+
+        KeyBinding.Category kategoria = KeyBinding.Category.create(Identifier.of("kostiumy", "main"));
+        KeyBinding klawisz = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+            "key.kostiumy.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_X, kategoria));
+
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (klawisz.wasPressed()) {
+                if (mc.currentScreen == null) mc.setScreen(new SzafaScreen(false));
+            }
+            if (doOtwarcia != null) {
+                mc.setScreen(doOtwarcia);
+                doOtwarcia = null;
+            }
+            if (mc.currentScreen == null) Szafa.synchronizuj(mc);
+        });
+
+        // Komenda dziala tylko u Ciebie, serwer jej nie dostaje.
+        // Ekran otwieramy w nastepnym ticku, bo czat wlasnie sie zamyka.
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, access) ->
+            dispatcher.register(ClientCommandManager.literal("kostiumy").executes(ctx -> {
+                doOtwarcia = new SzafaScreen(true);
+                return 1;
+            })));
+
+        // FAIL = nic nie jest wysylane do serwera
+        UseItemCallback.EVENT.register((player, world, hand) -> uzyj(player, world, hand));
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> uzyj(player, world, hand));
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> uzyj(player, world, hand));
+    }
+
+    private static ActionResult uzyj(PlayerEntity player, World world, Hand hand) {
+        if (!world.isClient()) return ActionResult.PASS;
+        String id = Stroj.idZ(player.getStackInHand(hand));
+        if (id.isEmpty()) return ActionResult.PASS;
+        Szafa.zaloz(id);
+        return ActionResult.FAIL;
+    }
+}

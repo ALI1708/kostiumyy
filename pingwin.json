@@ -1,0 +1,6 @@
+package pl.kostiumy;
+
+/** Chwilowo podmienia kostium na czas rysowania podgladu w GUI. null = brak podgladu. */
+public final class Podglad {
+    public static String id;
+}

@@ -1,0 +1,25 @@
+package pl.kostiumy;
+
+import java.util.List;
+
+public record Kostium(String id, String nazwa, String opis) {
+    public static final List<Kostium> WSZYSTKIE = List.of(
+        new Kostium("norka", "Norka", "Mięciutkie futerko, małe uszka. Pachnie rzeką i kradzioną rybą."),
+        new Kostium("budowlaniec", "Budowlaniec", "Kask i kamizelka odblaskowa. Przerwa na kanapkę trwa trzy godziny."),
+        new Kostium("strazak", "Strażak", "Gasi pożary. Także te, które sam zrobił lawą."),
+        new Kostium("rycerz", "Rycerz", "Lśniąca zbroja z czerwonym krzyżem. Smoki już się boją."),
+        new Kostium("astronauta", "Astronauta", "Gotowy na Księżyc. Na End też się nada."),
+        new Kostium("ninja", "Ninja", "Nikt Cię nie widzi. Zwłaszcza tego kostiumu."),
+        new Kostium("kucharz", "Szef kuchni", "Specjalność zakładu: pieczony ziemniak."),
+        new Kostium("pirat", "Pirat", "Arrr! Szuka skarbów i zawsze kopie prosto w dół."),
+        new Kostium("policjant", "Policjant", "Mandat za stawianie ziemi w centrum bazy."),
+        new Kostium("pingwin", "Pingwin", "Elegancki frak prosto z lodowego biomu."),
+        new Kostium("zaba", "Żaba", "Kum kum. Skacze tylko w wyobraźni."),
+        new Kostium("mikolaj", "Święty Mikołaj", "Ho ho ho! Prezenty rozdane, czas na odpoczynek.")
+    );
+
+    public static Kostium znajdz(String id) {
+        for (Kostium k : WSZYSTKIE) if (k.id().equals(id)) return k;
+        return null;
+    }
+}

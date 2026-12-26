@@ -1,0 +1,50 @@
+package pl.kostiumy;
+
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.EquippableComponent;
+import net.minecraft.component.type.LoreComponent;
+import net.minecraft.component.type.NbtComponent;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.item.equipment.EquipmentAsset;
+import net.minecraft.item.equipment.EquipmentAssetKeys;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+import net.minecraft.util.Identifier;
+
+import java.util.List;
+
+/** Tworzy "udawane" przedmioty, ktore istnieja tylko po stronie klienta. */
+public final class Stroj {
+    private static final String KLUCZ = "kostium";
+
+    public static ItemStack przedmiot(Kostium k) {
+        ItemStack s = new ItemStack(Items.PAPER);
+        s.set(DataComponentTypes.ITEM_MODEL, Identifier.of("kostiumy", k.id()));
+        s.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Kostium: " + k.nazwa()).formatted(Formatting.GOLD));
+        s.set(DataComponentTypes.LORE, new LoreComponent(List.of(
+            Text.literal(k.opis()).formatted(Formatting.GRAY),
+            Text.literal("Kliknij PPM, aby założyć").formatted(Formatting.GREEN))));
+        NbtCompound nbt = new NbtCompound();
+        nbt.putString(KLUCZ, k.id());
+        s.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(nbt));
+        return s;
+    }
+
+    public static String idZ(ItemStack s) {
+        NbtComponent c = s.get(DataComponentTypes.CUSTOM_DATA);
+        return c == null ? "" : c.copyNbt().getString(KLUCZ).orElse("");
+    }
+
+    /** Czesc zbroi z tekstura kostiumu, uzywana tylko do rysowania. */
+    public static ItemStack czesc(String id, EquipmentSlot slot) {
+        RegistryKey<EquipmentAsset> asset =
+            RegistryKey.of(EquipmentAssetKeys.REGISTRY_KEY, Identifier.of("kostiumy", id));
+        ItemStack s = new ItemStack(Items.PAPER);
+        s.set(DataComponentTypes.EQUIPPABLE, EquippableComponent.builder(slot).model(asset).build());
+        return s;
+    }
+}

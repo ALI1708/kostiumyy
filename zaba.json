@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "kostiumy",
+  "version": "1.0.0",
+  "name": "Kostiumy",
+  "description": "Kostiumy widoczne tylko dla Ciebie. Klawisz X otwiera szafe.",
+  "environment": "client",
+  "entrypoints": { "client": ["pl.kostiumy.KostiumyClient"] },
+  "mixins": ["kostiumy.mixins.json"],
+  "depends": { "fabricloader": ">=0.18.1", "minecraft": "1.21.11", "java": ">=21", "fabric-api": "*" }
+}

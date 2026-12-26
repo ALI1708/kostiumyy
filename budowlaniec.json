@@ -1,0 +1,111 @@
+package pl.kostiumy;
+
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.text.Text;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Stan moda: co masz na sobie i jakie kostiumy trzymasz w eq. Zapisywany w config/kostiumy.txt */
+public final class Szafa {
+    private static final Path PLIK = FabricLoader.getInstance().getConfigDir().resolve("kostiumy.txt");
+    private static String zalozony = "";
+    private static final Set<String> wEq = new LinkedHashSet<>();
+
+    public static String zalozony() { return zalozony; }
+
+    public static void wez(Kostium k) {
+        if (k.id().equals(zalozony)) { napisz("Masz już ten kostium na sobie."); return; }
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null) return;
+        if (!wEq.contains(k.id()) && wolnySlot(mc.player.getInventory()) < 0) {
+            napisz("Zwolnij miejsce na pasku (hotbarze)!");
+            return;
+        }
+        wEq.add(k.id());
+        zapisz();
+        synchronizuj(mc);
+        napisz("Kostium " + k.nazwa() + " jest w eq. Weź go do ręki i kliknij PPM.");
+    }
+
+    public static void zaloz(String id) {
+        Kostium k = Kostium.znajdz(id);
+        if (k == null) return;
+        if (!zalozony.isEmpty()) wEq.add(zalozony); // stary wraca do eq
+        wEq.remove(id);
+        zalozony = id;
+        zapisz();
+        synchronizuj(MinecraftClient.getInstance());
+        napisz("Założono: " + k.nazwa());
+    }
+
+    public static void zdejmij() {
+        if (zalozony.isEmpty()) return;
+        wEq.add(zalozony);
+        zalozony = "";
+        zapisz();
+        synchronizuj(MinecraftClient.getInstance());
+        napisz("Zdjęto kostium.");
+    }
+
+    private static int wolnySlot(PlayerInventory inv) {
+        for (int i = 0; i < 9; i++) if (inv.getStack(i).isEmpty()) return i;
+        return -1;
+    }
+
+    /** Pilnuje, zeby udawane przedmioty byly w eq dokladnie raz (serwer potrafi je skasowac). */
+    public static void synchronizuj(MinecraftClient mc) {
+        if (mc.player == null) return;
+        PlayerInventory inv = mc.player.getInventory();
+        Set<String> obecne = new HashSet<>();
+        String naKursorze = Stroj.idZ(mc.player.currentScreenHandler.getCursorStack());
+        if (!naKursorze.isEmpty()) obecne.add(naKursorze);
+        for (int i = 0; i < inv.size(); i++) {
+            String id = Stroj.idZ(inv.getStack(i));
+            if (id.isEmpty()) continue;
+            if (!wEq.contains(id) || !obecne.add(id)) inv.setStack(i, ItemStack.EMPTY);
+        }
+        for (String id : wEq) {
+            if (obecne.contains(id)) continue;
+            int slot = wolnySlot(inv);
+            Kostium k = Kostium.znajdz(id);
+            if (slot < 0 || k == null) continue;
+            inv.setStack(slot, Stroj.przedmiot(k));
+        }
+    }
+
+    public static void napisz(String tekst) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player != null) mc.player.sendMessage(Text.literal("[Kostiumy] " + tekst), false);
+    }
+
+    public static void wczytaj() {
+        try {
+            if (!Files.exists(PLIK)) return;
+            List<String> linie = Files.readAllLines(PLIK);
+            if (!linie.isEmpty() && Kostium.znajdz(linie.get(0)) != null) zalozony = linie.get(0);
+            for (int i = 1; i < linie.size(); i++)
+                if (Kostium.znajdz(linie.get(i)) != null) wEq.add(linie.get(i));
+        } catch (IOException e) {
+            System.err.println("[Kostiumy] Nie mozna wczytac: " + e.getMessage());
+        }
+    }
+
+    private static void zapisz() {
+        try {
+            StringBuilder sb = new StringBuilder(zalozony).append('\n');
+            for (String id : wEq) sb.append(id).append('\n');
+            Files.writeString(PLIK, sb.toString());
+        } catch (IOException e) {
+            System.err.println("[Kostiumy] Nie mozna zapisac: " + e.getMessage());
+        }
+    }
+}
